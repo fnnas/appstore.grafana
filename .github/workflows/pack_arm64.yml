@@ -9,6 +9,21 @@ on:
       this_pack_manifest_version:
         required: true
         type: string
+      sign_fnnas:
+        type: boolean
+        default: false
+      sign_fygonas:
+        type: boolean
+        default: false
+    secrets:
+      FPK_SIGNING_KEY:
+        required: false
+      FPK_SIGNING_CERT:
+        required: false
+      FYGO_FPK_SIGNING_KEY:
+        required: false
+      FYGO_FPK_SIGNING_CERT:
+        required: false
 
 permissions:
   contents: read
@@ -36,3 +51,15 @@ jobs:
           name: appstore.grafana.${{ inputs.this_pack_manifest_version }}.arm64.fpk
           path: dist/*.fpk
           if-no-files-found: error
+      - name: Sign requested FPK variants
+        if: ${{ inputs.sign_fnnas || inputs.sign_fygonas }}
+        uses: ./.github/actions/fpk-variants
+        with:
+          package_stem: appstore.grafana.${{ inputs.this_pack_manifest_version }}.arm64
+          unsigned_package: dist/appstore.grafana.${{ inputs.this_pack_manifest_version }}.arm64.fpk
+          sign_fnnas: ${{ inputs.sign_fnnas }}
+          sign_fygonas: ${{ inputs.sign_fygonas }}
+          FPK_SIGNING_KEY: ${{ inputs.sign_fnnas && secrets.FPK_SIGNING_KEY || '' }}
+          FPK_SIGNING_CERT: ${{ inputs.sign_fnnas && secrets.FPK_SIGNING_CERT || '' }}
+          FYGO_FPK_SIGNING_KEY: ${{ inputs.sign_fygonas && secrets.FYGO_FPK_SIGNING_KEY || '' }}
+          FYGO_FPK_SIGNING_CERT: ${{ inputs.sign_fygonas && secrets.FYGO_FPK_SIGNING_CERT || '' }}
